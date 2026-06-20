@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probeprüfung – Projektmanagement</title>
+<style>
+  :root{
+    --moodle-navy:#0f6cbf;        /* Boost primary blue */
+    --moodle-navy-dark:#0a4d88;
+    --bg:#f2f4f7;
+    --card:#ffffff;
+    --border:#dee2e6;
+    --text:#2d3338;
+    --muted:#6a737b;
+    --green:#357a32;
+    --green-bg:#e5f3e5;
+    --red:#bd2130;
+    --red-bg:#fbeaec;
+    --amber:#a06a00;
+    --shadow:0 1px 3px rgba(0,0,0,.08);
+    --radius:8px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;
+  }
+  /* ---- Top navbar (Moodle Boost style) ---- */
+  .navbar{
+    background:var(--moodle-navy);color:#fff;padding:0 20px;height:56px;
+    display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);
+    position:sticky;top:0;z-index:50;
+  }
+  .navbar .logo{font-weight:700;font-size:18px;letter-spacing:.2px;display:flex;align-items:center;gap:8px;}
+  .navbar .logo .dot{width:26px;height:26px;border-radius:6px;background:#fff;color:var(--moodle-navy);
+    display:flex;align-items:center;justify-content:center;font-weight:800;}
+  .navbar .course{opacity:.9;font-size:14px;}
+  .navbar .spacer{flex:1;}
+  .navbar .timer{
+    background:rgba(255,255,255,.15);padding:6px 12px;border-radius:20px;font-size:14px;
+    font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;
+  }
+  .navbar .timer.warn{background:#bd2130;}
+
+  .layout{max-width:1080px;margin:22px auto;padding:0 16px;display:flex;gap:20px;align-items:flex-start;}
+  .main{flex:1;min-width:0;}
+  .side{width:260px;flex-shrink:0;}
+  @media(max-width:860px){
+    .layout{flex-direction:column;}
+    .side{width:100%;order:-1;}
+  }
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .breadcrumb{font-size:13px;color:var(--muted);margin-bottom:14px;}
+  .breadcrumb b{color:var(--text);}
+
+  /* ---- Start screen ---- */
+  .start{padding:34px 38px;}
+  .start h1{margin:0 0 4px;font-size:28px;font-weight:700;}
+  .start .sub{color:var(--muted);margin-bottom:22px;}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px;}
+  .info-grid div{background:#fff;padding:14px 16px;}
+  .info-grid .k{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+  .info-grid .v{font-size:16px;font-weight:600;margin-top:2px;}
+  .catlist{margin:0 0 24px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .catlist .row{display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);font-size:14px;}
+  .catlist .row:last-child{border-bottom:none;}
+  .catlist .row span:last-child{color:var(--muted);}
+  .notice{background:#eef6fc;border:1px solid #bfe0f7;color:#0a4d88;padding:12px 16px;border-radius:var(--radius);font-size:13.5px;margin-bottom:24px;}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--moodle-navy);color:#fff;border:none;border-radius:6px;
+    padding:11px 22px;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;
+    font-family:inherit;
+  }
+  .btn:hover{background:var(--moodle-navy-dark);}
+  .btn.secondary{background:#fff;color:var(--moodle-navy);border:1px solid var(--moodle-navy);}
+  .btn.secondary:hover{background:#eef6fc;}
+  .btn.ghost{background:#fff;color:var(--text);border:1px solid var(--border);}
+  .btn.ghost:hover{background:#f2f4f7;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  /* ---- Question screen ---- */
+  .qheader{display:flex;justify-content:space-between;align-items:flex-start;
+    padding:14px 20px;background:#f8f9fa;border-bottom:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;}
+  .qmeta{font-size:13px;color:var(--muted);}
+  .qmeta .num{font-weight:700;color:var(--text);font-size:14px;}
+  .qmeta .cat{display:inline-block;margin-top:4px;background:#e9ecef;color:#495057;padding:2px 9px;border-radius:12px;font-size:11.5px;}
+  .qflag{font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;border:1px solid var(--border);
+    background:#fff;padding:5px 10px;border-radius:6px;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .qflag.on{color:var(--amber);border-color:#f0c36d;background:#fff8e6;}
+  .qbody{padding:22px 24px 26px;}
+  .qtext{font-size:17px;font-weight:600;margin-bottom:20px;line-height:1.45;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .opt{
+    display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border);border-radius:8px;
+    padding:13px 15px;cursor:pointer;transition:.12s;background:#fff;
+  }
+  .opt:hover{border-color:var(--moodle-navy);background:#f7fbfe;}
+  .opt.selected{border-color:var(--moodle-navy);background:#eef6fc;box-shadow:inset 0 0 0 1px var(--moodle-navy);}
+  .opt input{margin-top:2px;width:17px;height:17px;accent-color:var(--moodle-navy);flex-shrink:0;}
+  .opt .letter{font-weight:700;color:var(--muted);margin-right:2px;}
+  .opt.correct{border-color:var(--green);background:var(--green-bg);}
+  .opt.wrong{border-color:var(--red);background:var(--red-bg);}
+  .opt .tag{margin-left:auto;font-size:12px;font-weight:700;padding-left:10px;white-space:nowrap;}
+  .opt.correct .tag{color:var(--green);}
+  .opt.wrong .tag{color:var(--red);}
+  .explain{margin-top:18px;border-left:4px solid var(--moodle-navy);background:#f4f8fb;padding:12px 16px;border-radius:0 6px 6px 0;font-size:14px;}
+  .explain b{color:var(--moodle-navy-dark);}
+
+  .qnav{display:flex;justify-content:space-between;gap:12px;padding:16px 20px;border-top:1px solid var(--border);background:#fafbfc;border-radius:0 0 var(--radius) var(--radius);}
+
+  /* ---- Side navigator ---- */
+  .side .card{padding:16px;}
+  .side h3{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+  .qgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .qgrid button{
+    aspect-ratio:1;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer;
+    font-size:13px;font-weight:600;color:var(--text);position:relative;transition:.12s;font-family:inherit;
+  }
+  .qgrid button:hover{border-color:var(--moodle-navy);}
+  .qgrid button.answered{background:var(--moodle-navy);color:#fff;border-color:var(--moodle-navy);}
+  .qgrid button.current{outline:3px solid #f0c36d;outline-offset:1px;}
+  .qgrid button.flagged::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;
+    background:var(--amber);border-radius:50%;border:2px solid #fff;}
+  .legend{margin-top:14px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px;}
+  .legend span{display:flex;align-items:center;gap:8px;}
+  .legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--border);}
+  .legend i.a{background:var(--moodle-navy);border-color:var(--moodle-navy);}
+  .legend i.f{background:var(--amber);border-radius:50%;}
+  .progress-wrap{margin-top:16px;}
+  .progress-bar{height:8px;background:#e9ecef;border-radius:5px;overflow:hidden;}
+  .progress-bar > div{height:100%;background:var(--moodle-navy);width:0;transition:width .3s;}
+  .progress-label{font-size:12px;color:var(--muted);margin-top:6px;}
+  .side .btn{width:100%;margin-top:16px;}
+
+  /* ---- Results ---- */
+  .result-head{padding:30px 34px;text-align:center;}
+  .scorering{width:150px;height:150px;margin:6px auto 14px;position:relative;}
+  .scorering svg{transform:rotate(-90deg);}
+  .scorering .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .scorering .pct b{font-size:34px;line-height:1;}
+  .scorering .pct small{font-size:12px;color:var(--muted);}
+  .verdict{font-size:20px;font-weight:700;margin-top:6px;}
+  .verdict.pass{color:var(--green);}
+  .verdict.fail{color:var(--red);}
+  .result-sub{color:var(--muted);margin-top:4px;}
+  .catscores{padding:6px 24px 22px;}
+  .catscores .crow{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .catscores .crow:last-child{border-bottom:none;}
+  .catscores .cname{width:230px;font-size:14px;font-weight:600;flex-shrink:0;}
+  .catscores .cbar{flex:1;height:10px;background:#e9ecef;border-radius:5px;overflow:hidden;}
+  .catscores .cbar > div{height:100%;border-radius:5px;}
+  .catscores .cval{width:62px;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .result-actions{padding:18px 24px;border-top:1px solid var(--border);display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .review-title{max-width:1080px;margin:26px auto 10px;padding:0 16px;font-size:18px;font-weight:700;}
+  .review-card{margin-bottom:14px;}
+  @media(max-width:560px){
+    .info-grid{grid-template-columns:1fr;}
+    .catscores .cname{width:140px;}
+    .start{padding:24px;}
+  }
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="logo"><span class="dot">PM</span> ProbeMoodle</div>
+  <div class="course">Projektmanagement · Einzelprüfung</div>
+  <div class="spacer"></div>
+  <div class="timer hidden" id="timer">⏱ <span id="timerText">60:00</span></div>
+</div>
+
+<!-- ============ START ============ -->
+<div class="layout" id="startView">
+  <div class="main" style="margin:0 auto;max-width:720px;">
+    <div class="breadcrumb">Dashboard / Meine Kurse / <b>Projektmanagement</b> / Einzel-Leistungsnachweis</div>
+    <div class="card start">
+      <h1>Probeprüfung Projektmanagement</h1>
+      <div class="sub">Einzelprüfung · Multiple Choice · basierend auf den Vorlesungen U1–U6</div>
+
+      <div class="info-grid">
+        <div><div class="k">Fragen</div><div class="v" id="iQ">– Fragen</div></div>
+        <div><div class="k">Zeit</div><div class="v">60 Minuten</div></div>
+        <div><div class="k">Fragetyp</div><div class="v">Multiple Choice (1 richtig)</div></div>
+        <div><div class="k">Bestanden ab</div><div class="v">60 %</div></div>
+      </div>
+
+      <div style="font-weight:600;margin-bottom:8px;">Themengebiete</div>
+      <div class="catlist" id="catList"></div>
+
+      <div class="notice">
+        ℹ️ <b>So funktioniert's:</b> Pro Seite eine Frage. Mit <b>Weiter</b> / <b>Zurück</b> navigieren oder
+        rechts direkt zu einer Frage springen. Fragen lassen sich zur Wiedervorlage <b>markieren</b>.
+        Am Ende auf <b>Prüfung abgeben</b> klicken – du erhältst Auswertung, Note pro Themengebiet und Lösungen mit Begründung.
+      </div>
+
+      <button class="btn" id="startBtn">Prüfung starten ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="layout hidden" id="quizView">
+  <div class="main">
+    <div class="breadcrumb">Projektmanagement / <b>Probeprüfung</b> / <span id="bcCat"></span></div>
+    <div class="card">
+      <div class="qheader">
+        <div class="qmeta">
+          <div class="num" id="qNum">Frage 1</div>
+          <span class="cat" id="qCat"></span>
+        </div>
+        <div class="qflag" id="flagBtn">⚑ Markieren</div>
+      </div>
+      <div class="qbody">
+        <div class="qtext" id="qText"></div>
+        <div class="options" id="qOptions"></div>
+        <div class="explain hidden" id="qExplain"></div>
+      </div>
+      <div class="qnav">
+        <button class="btn ghost" id="prevBtn">◀ Zurück</button>
+        <button class="btn" id="nextBtn">Weiter ▶</button>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h3>Quiz-Navigation</h3>
+      <div class="qgrid" id="qGrid"></div>
+      <div class="legend">
+        <span><i class="a"></i> Beantwortet</span>
+        <span><i class="f"></i> Zur Wiedervorlage markiert</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div id="progFill"></div></div>
+        <div class="progress-label" id="progLabel">0 von 0 beantwortet</div>
+      </div>
+      <button class="btn" id="submitBtn">Prüfung abgeben</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RESULTS ============ -->
+<div id="resultView" class="hidden">
+  <div class="layout">
+    <div class="main" style="margin:0 auto;max-width:720px;">
+      <div class="breadcrumb">Projektmanagement / Probeprüfung / <b>Auswertung</b></div>
+      <div class="card">
+        <div class="result-head">
+          <div class="scorering">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="64" fill="none" stroke="#e9ecef" stroke-width="14"/>
+              <circle id="ring" cx="75" cy="75" r="64" fill="none" stroke="#357a32" stroke-width="14"
+                      stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/>
+            </svg>
+            <div class="pct"><b id="rPct">0%</b><small id="rPts">0 / 0 Punkte</small></div>
+          </div>
+          <div class="verdict" id="rVerdict">–</div>
+          <div class="result-sub" id="rSub"></div>
+        </div>
+        <div class="catscores" id="catScores"></div>
+        <div class="result-actions">
+          <button class="btn secondary" id="reviewBtn">Lösungen ansehen</button>
+          <button class="btn ghost" id="retryBtn">Neu starten</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="reviewSection" class="hidden">
+    <div class="review-title">Überprüfung – alle Fragen mit Lösungen</div>
+    <div class="layout"><div class="main" style="margin:0 auto;max-width:720px;" id="reviewList"></div></div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script>
+const TOTAL_SECONDS = 60*60;
+const PASS = 0.6;
+let order = [], answers = [], flags = [], current = 0, timeLeft = TOTAL_SECONDS, timerId = null, finished = false;
+
+const $ = id => document.getElementById(id);
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// Build start screen category summary
+(function initStart(){
+  $("iQ").textContent = QUESTIONS.length + " Fragen";
+  const counts = {};
+  QUESTIONS.forEach(q=>counts[q.cat]=(counts[q.cat]||0)+1);
+  $("catList").innerHTML = Object.entries(counts)
+    .map(([c,n])=>`<div class="row"><span>${c}</span><span>${n} ${n===1?'Frage':'Fragen'}</span></div>`).join("");
+})();
+
+function startQuiz(){
+  // build randomized order; also shuffle option order per question but track correct
+  order = QUESTIONS.map((q,i)=>{
+    const opts = q.options.map((text,idx)=>({text, correct: idx===q.correct}));
+    shuffle(opts);
+    return {...q, opts, correctIdx: opts.findIndex(o=>o.correct)};
+  });
+  shuffle(order);
+  answers = new Array(order.length).fill(null);
+  flags = new Array(order.length).fill(false);
+  current = 0; finished = false; timeLeft = TOTAL_SECONDS;
+  $("startView").classList.add("hidden");
+  $("resultView").classList.add("hidden");
+  $("quizView").classList.remove("hidden");
+  $("timer").classList.remove("hidden");
+  buildGrid();
+  renderQuestion();
+  startTimer();
+}
+
+function startTimer(){
+  updateTimer();
+  timerId = setInterval(()=>{
+    timeLeft--; updateTimer();
+    if(timeLeft<=0){clearInterval(timerId); finishQuiz();}
+  },1000);
+}
+function updateTimer(){
+  const m=Math.floor(timeLeft/60), s=timeLeft%60;
+  $("timerText").textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  $("timer").classList.toggle("warn", timeLeft<=300);
+}
+
+function buildGrid(){
+  $("qGrid").innerHTML = order.map((_,i)=>`<button data-i="${i}">${i+1}</button>`).join("");
+  $("qGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{current=+b.dataset.i;renderQuestion();});
+}
+function refreshGrid(){
+  $("qGrid").querySelectorAll("button").forEach((b,i)=>{
+    b.classList.toggle("answered", answers[i]!==null);
+    b.classList.toggle("current", i===current);
+    b.classList.toggle("flagged", flags[i]);
+  });
+  const ans = answers.filter(a=>a!==null).length;
+  $("progFill").style.width = (ans/order.length*100)+"%";
+  $("progLabel").textContent = `${ans} von ${order.length} beantwortet`;
+}
+
+function renderQuestion(){
+  const q = order[current];
+  $("qNum").textContent = `Frage ${current+1} von ${order.length}`;
+  $("qCat").textContent = q.cat;
+  $("bcCat").textContent = q.cat;
+  $("qText").textContent = q.q;
+  const letters = ["A","B","C","D","E","F"];
+  $("qOptions").innerHTML = q.opts.map((o,idx)=>{
+    const sel = answers[current]===idx ? "selected":"";
+    return `<label class="opt ${sel}" data-i="${idx}">
+        <input type="radio" name="opt" ${sel?"checked":""}>
+        <span><span class="letter">${letters[idx]}.</span> ${o.text}</span>
+      </label>`;
+  }).join("");
+  $("qOptions").querySelectorAll(".opt").forEach(el=>{
+    el.onclick = ()=>{ answers[current]=+el.dataset.i; renderQuestion(); refreshGrid(); };
+  });
+  $("qExplain").classList.add("hidden");
+  $("flagBtn").classList.toggle("on", flags[current]);
+  $("flagBtn").textContent = flags[current] ? "⚑ Markiert" : "⚑ Markieren";
+  $("prevBtn").disabled = current===0;
+  $("nextBtn").textContent = current===order.length-1 ? "Zur Abgabe ▶" : "Weiter ▶";
+  refreshGrid();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+$("startBtn").onclick = startQuiz;
+$("retryBtn").onclick = startQuiz;
+$("prevBtn").onclick = ()=>{ if(current>0){current--;renderQuestion();} };
+$("nextBtn").onclick = ()=>{
+  if(current<order.length-1){current++;renderQuestion();}
+  else{ confirmSubmit(); }
+};
+$("flagBtn").onclick = ()=>{ flags[current]=!flags[current]; renderQuestion(); };
+$("submitBtn").onclick = confirmSubmit;
+
+function confirmSubmit(){
+  const unanswered = answers.filter(a=>a===null).length;
+  let msg = "Prüfung jetzt abgeben?";
+  if(unanswered>0) msg += `\n\nAchtung: ${unanswered} Frage(n) noch unbeantwortet.`;
+  if(confirm(msg)) finishQuiz();
+}
+
+function finishQuiz(){
+  if(finished) return;
+  finished = true;
+  clearInterval(timerId);
+  $("timer").classList.add("hidden");
+  let correct = 0;
+  const catTot = {}, catCor = {};
+  order.forEach((q,i)=>{
+    catTot[q.cat]=(catTot[q.cat]||0)+1;
+    const ok = answers[i]===q.correctIdx;
+    if(ok){correct++; catCor[q.cat]=(catCor[q.cat]||0)+1;}
+  });
+  const pct = correct/order.length;
+  const pctRound = Math.round(pct*100);
+
+  $("quizView").classList.add("hidden");
+  $("resultView").classList.remove("hidden");
+  $("reviewSection").classList.add("hidden");
+  window.scrollTo({top:0});
+
+  // ring
+  const circ = 2*Math.PI*64;
+  const ring = $("ring");
+  const passed = pct>=PASS;
+  const col = passed ? "#357a32" : (pct>=0.4? "#a06a00":"#bd2130");
+  ring.style.stroke = col;
+  ring.style.strokeDashoffset = circ*(1-pct);
+  $("rPct").textContent = pctRound+"%";
+  $("rPct").style.color = col;
+  $("rPts").textContent = `${correct} / ${order.length} Punkte`;
+  const v = $("rVerdict");
+  v.textContent = passed ? "Bestanden 🎉" : "Nicht bestanden";
+  v.className = "verdict " + (passed?"pass":"fail");
+  $("rSub").textContent = passed
+    ? `Du liegst über der Bestehensgrenze von 60 %.`
+    : `Bestehensgrenze 60 % – noch ${Math.ceil(order.length*PASS)-correct} richtige Antwort(en) nötig.`;
+
+  // category bars
+  $("catScores").innerHTML = Object.keys(catTot).map(c=>{
+    const cc = catCor[c]||0, ct = catTot[c], p = Math.round(cc/ct*100);
+    const cBarCol = p>=60?"#357a32":(p>=40?"#a06a00":"#bd2130");
+    return `<div class="crow">
+        <div class="cname">${c}</div>
+        <div class="cbar"><div style="width:${p}%;background:${cBarCol}"></div></div>
+        <div class="cval">${cc}/${ct}</div>
+      </div>`;
+  }).join("");
+
+  buildReview();
+}
+
+function buildReview(){
+  const letters=["A","B","C","D","E","F"];
+  $("reviewList").innerHTML = order.map((q,i)=>{
+    const your = answers[i];
+    const opts = q.opts.map((o,idx)=>{
+      let cls="opt", tag="";
+      if(idx===q.correctIdx){cls+=" correct"; tag='<span class="tag">✓ Richtig</span>';}
+      else if(idx===your){cls+=" wrong"; tag='<span class="tag">✗ Deine Antwort</span>';}
+      return `<div class="${cls}"><span><span class="letter">${letters[idx]}.</span> ${o.text}</span>${tag}</div>`;
+    }).join("");
+    const status = your===null ? '<span style="color:var(--amber);font-weight:700;">— nicht beantwortet</span>'
+      : your===q.correctIdx ? '<span style="color:var(--green);font-weight:700;">✓ korrekt</span>'
+      : '<span style="color:var(--red);font-weight:700;">✗ falsch</span>';
+    return `<div class="card review-card">
+        <div class="qheader">
+          <div class="qmeta"><div class="num">Frage ${i+1} &nbsp;·&nbsp; ${status}</div><span class="cat">${q.cat}</span></div>
+        </div>
+        <div class="qbody">
+          <div class="qtext">${q.q}</div>
+          <div class="options">${opts}</div>
+          <div class="explain"><b>Erklärung:</b> ${q.expl}</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+$("reviewBtn").onclick = ()=>{
+  const s = $("reviewSection");
+  s.classList.toggle("hidden");
+  $("reviewBtn").textContent = s.classList.contains("hidden") ? "Lösungen ansehen" : "Lösungen ausblenden";
+  if(!s.classList.contains("hidden")) s.scrollIntoView({behavior:"smooth"});
+};
+</script>
+</body>
+</html>
